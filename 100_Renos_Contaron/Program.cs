@@ -1,5 +1,5 @@
 ﻿/*
- * Juego "100 Mexicanos Dijeron" - C# con Raylib-cs (v3)
+ * Juego "100 RENOS CONTARON" - C# con Raylib-cs (v5)
  * 
  * Funcionalidades incluidas:
  * - PANTALLA INICIAL: Configuración e ingreso interactivo de nombres de los equipos
@@ -231,6 +231,7 @@ namespace CienMexicanos
                 {
                     var ans = q.Answers[j];
                     Console.WriteLine($"  Tecla [{j + 1}]: {ans.Text} ({ans.Points} pts)");
+                Console.WriteLine("  Tecla [0] o [X]: INCORRECTO / PASO (0 pts)");
                 }
                 Console.WriteLine("--------------------------------------------------");
             }
@@ -243,7 +244,7 @@ namespace CienMexicanos
             const int screenHeight = 720;
 
             Raylib.SetConfigFlags(ConfigFlags.ResizableWindow);
-            Raylib.InitWindow(screenWidth, screenHeight, "100 RENOS DIJERON");
+            Raylib.InitWindow(screenWidth, screenHeight, "100 RENOS CONTARON");
             Raylib.SetTargetFPS(60);
 
             // Inicializar motor de sonido
@@ -404,7 +405,7 @@ namespace CienMexicanos
                     // Validar duplicado con Participante 1
                     if (ans.Text.Equals(fastAnswers[currentFastQIdx].AnswerTextP1, StringComparison.OrdinalIgnoreCase))
                     {
-                        Console.WriteLine($"[CMD AVISO] ¡Respuesta '{ans.Text}' duplicada con Participante 1! Elige otra.");
+                        Console.WriteLine($"[CMD AVISO] ¡Respuesta '{ans.Text}' duplicada con Participante 1! Elige otra u opción [0]/[X] para 0 pts.");
                         ReproducirSonido(sndError, 300); // Respuesta duplicada
                         return;
                     }
@@ -413,6 +414,24 @@ namespace CienMexicanos
                     fastAnswers[currentFastQIdx].PointsP2 = ans.Points;
                     totalFastMoneyPoints += ans.Points;
                     ReproducirSonido(sndCorrect, 900);
+                }
+            }
+            else
+            {
+                // Registrar respuesta Incorrecta / Error / Paso (0 pts)
+                if (estadoActual == ModoJuego.SeccionRapida_Participante1)
+                {
+                    fastAnswers[currentFastQIdx].AnswerTextP1 = "X (INCORRECTO)";
+                    fastAnswers[currentFastQIdx].PointsP1 = 0;
+                    Console.WriteLine($"[CMD RÁPIDA] P1 - Pregunta {currentFastQIdx + 1}: Marcada como INCORRECTA / PASO (0 pts)");
+                    ReproducirSonido(sndError, 300);
+                }
+                else if (estadoActual == ModoJuego.SeccionRapida_Participante2)
+                {
+                    fastAnswers[currentFastQIdx].AnswerTextP2 = "X (INCORRECTO)";
+                    fastAnswers[currentFastQIdx].PointsP2 = 0;
+                    Console.WriteLine($"[CMD RÁPIDA] P2 - Pregunta {currentFastQIdx + 1}: Marcada como INCORRECTA / PASO (0 pts)");
+                    ReproducirSonido(sndError, 300);
                 }
             }
 
@@ -578,13 +597,19 @@ namespace CienMexicanos
             }
             else if (estadoActual == ModoJuego.SeccionRapida_Participante1 || estadoActual == ModoJuego.SeccionRapida_Participante2)
             {
-                // Teclas [1-8]: Registrar respuesta dada por el participante
+                // Teclas [1-8]: Registrar respuesta válida dada por el participante
                 for (int i = 0; i < 8; i++)
                 {
-                    if (Raylib.IsKeyPressed(KeyboardKey.One + i))
+                    if (Raylib.IsKeyPressed(KeyboardKey.One + i) || Raylib.IsKeyPressed(KeyboardKey.Kp1 + i))
                     {
                         RegistrarRespuestaRapida(i);
                     }
+                }
+
+                // Teclas [0] o [X]: Registrar ERROR / INCORRECTO / PASO (0 puntos)
+                if (Raylib.IsKeyPressed(KeyboardKey.Zero) || Raylib.IsKeyPressed(KeyboardKey.Kp0) || Raylib.IsKeyPressed(KeyboardKey.X))
+                {
+                    RegistrarRespuestaRapida(-1);
                 }
             }
             else if (estadoActual == ModoJuego.ResultadoFinal)
@@ -817,7 +842,7 @@ namespace CienMexicanos
 
             // Título Principal
             float titleSize = H / 14f;
-            string title = "100 RENOS DIJERON";
+            string title = "100 RENOS CONTARON";
             float titleW = MedirAnchoTexto(title, titleSize);
             DibujarTexto(title, (W - titleW) / 2f + 3, H * 0.08f + 3, titleSize, new Color(40, 20, 0, 200));
             DibujarTexto(title, (W - titleW) / 2f, H * 0.08f, titleSize, new Color(255, 220, 80, 255));
@@ -886,7 +911,7 @@ namespace CienMexicanos
 
             // 1. Título Principal
             float titleSize = H / 18f;
-            string title = "100 RENOS DIJERON";
+            string title = "100 RENOS CONTARON";
             float titleW = MedirAnchoTexto(title, titleSize);
             float titleX = (W - titleW) / 2f;
             float titleY = H * 0.02f;
@@ -951,7 +976,6 @@ namespace CienMexicanos
                         if (ans.Revealed)
                         {
                             string ansStr = $"{i + 1}. {ans.Text}";
-                            // Texto de la respuesta en blanco puro:
                             DibujarTexto(ansStr, cardRect.X + 25, cardRect.Y + (cardRect.Height - ansFontSize) / 2f, ansFontSize, Color.White);
 
                             string ptsStr = $"{ans.Points} pts";
@@ -1002,8 +1026,6 @@ namespace CienMexicanos
                 string activeTeamName = (currentTurnTeam == 1) ? team1Name : team2Name;
                 string turnStr = $"Turno: {activeTeamName}";
                 float turnW = MedirAnchoTexto(turnStr, turnFontSize);
-
-                // Texto del turno en blanco puro:
                 DibujarTexto(turnStr, turnBox.X + (turnBox.Width - turnW) / 2f, turnBox.Y + (turnBox.Height - turnFontSize) / 2f, turnFontSize, Color.White);
             }
 
@@ -1058,18 +1080,23 @@ namespace CienMexicanos
 
                 // Respuesta P1
                 string p1Res = string.IsNullOrEmpty(fastAnswers[i].AnswerTextP1) ? "..." : $"{fastAnswers[i].AnswerTextP1} ({fastAnswers[i].PointsP1} pts)";
-                DibujarTexto($"P1: {p1Res}", rowBox.X + 15f, rowBox.Y + 30f, 18f, Color.Yellow);
+                DibujarTexto($"P1: {p1Res}", rowBox.X + 15f, rowBox.Y + 30f, 18f, Color.White);
 
                 // Respuesta P2
                 if (estadoActual == ModoJuego.SeccionRapida_Participante2 || estadoActual == ModoJuego.ResultadoFinal)
                 {
                     string p2Res = string.IsNullOrEmpty(fastAnswers[i].AnswerTextP2) ? "..." : $"{fastAnswers[i].AnswerTextP2} ({fastAnswers[i].PointsP2} pts)";
-                    DibujarTexto($"P2: {p2Res}", rowBox.X + (rowBox.Width / 2f), rowBox.Y + 30f, 18f, Color.Lime);
+                    DibujarTexto($"P2: {p2Res}", rowBox.X + (rowBox.Width / 2f), rowBox.Y + 30f, 18f, Color.White);
                 }
             }
 
+            // Leyenda de Controles Sección Rápida
+            string fastHelpText = "Controles: [1-8] Registrar Respuesta | [0] o [X] Error / Paso (0 pts)";
+            float fastHelpW = MedirAnchoTexto(fastHelpText, 18f);
+            DibujarTexto(fastHelpText, (W - fastHelpW) / 2f, H - 80f, 18f, new Color(255, 235, 180, 255));
+
             // Marcador Total de Puntos (Meta: 100 PTS)
-            Rectangle totalBox = new Rectangle(W * 0.3f, H - 70f, W * 0.4f, 55f);
+            Rectangle totalBox = new Rectangle(W * 0.3f, H - 55f, W * 0.4f, 48f);
             Color totalBgColor = (totalFastMoneyPoints >= 100) ? new Color(30, 140, 30, 230) : new Color(140, 30, 30, 230);
             DibujarMarcoDoradoGradient(totalBox, 0.25f, 12, totalBgColor);
 
