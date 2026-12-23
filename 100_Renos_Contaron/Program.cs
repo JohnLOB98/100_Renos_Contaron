@@ -335,9 +335,9 @@ namespace CienMexicanos
             ReproducirSonido(sndWin, 1000);
 
             // Verificar meta de 200 puntos
-            if (scoreTeam1 >= 200 || scoreTeam2 >= 200)
+            if (scoreTeam1 >= 250 || scoreTeam2 >= 250)
             {
-                winningTeam = (scoreTeam1 >= 200) ? 1 : 2;
+                winningTeam = (scoreTeam1 >= 250) ? 1 : 2;
                 IniciarSeccionRapida();
             }
         }
